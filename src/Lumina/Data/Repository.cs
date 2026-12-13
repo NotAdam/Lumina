@@ -249,6 +249,13 @@ namespace Lumina.Data
         /// <param name="ex">Current expansion id</param>
         /// <param name="chunk">The chunk id</param>
         /// <returns>System.IO.FileInfo representing the index file found</returns>
+        // Listed once: probing every candidate index name with File.Exists is ~7.6k misses per repo, which is slow under Wine.
+        private HashSet< string >? _existingFileNames;
+
+        private HashSet< string > ExistingFileNames =>
+            _existingFileNames ??= new HashSet< string >(
+                RootDir.EnumerateFiles().Select( f => f.Name ), StringComparer.OrdinalIgnoreCase );
+
         public List< FileInfo > FindIndexes( byte cat, int ex, int chunk )
         {
             var files = new List< FileInfo >();
@@ -258,11 +265,9 @@ namespace Lumina.Data
                 var index = BuildDatStr( cat, ex, chunk, _gameData.Options.CurrentPlatform, type );
                 var path = Path.Combine( RootDir.FullName, index );
 
-                var fileInfo = new FileInfo( path );
-
-                if( fileInfo.Exists )
+                if( ExistingFileNames.Contains( index ) )
                 {
-                    files.Add( fileInfo );
+                    files.Add( new FileInfo( path ) );
                 }
             }
 
