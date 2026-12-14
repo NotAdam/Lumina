@@ -242,6 +242,11 @@ namespace Lumina.Data
             return $"{cat:x02}{ex:x02}{chunk:x02}.{platform.ToString().ToLowerInvariant()}.{type}";
         }
 
+        // Listed once: probing every candidate index name with File.Exists is ~7.6k misses per repo, which is slow under Wine.
+        private HashSet< string > ExistingFileNames =>
+            field ??= new HashSet< string >(
+                RootDir.EnumerateFiles().Select( f => f.Name ), StringComparer.OrdinalIgnoreCase );
+
         /// <summary>
         /// Brute force for index and index2 files
         /// </summary>
@@ -258,11 +263,9 @@ namespace Lumina.Data
                 var index = BuildDatStr( cat, ex, chunk, _gameData.Options.CurrentPlatform, type );
                 var path = Path.Combine( RootDir.FullName, index );
 
-                var fileInfo = new FileInfo( path );
-
-                if( fileInfo.Exists )
+                if( ExistingFileNames.Contains( index ) )
                 {
-                    files.Add( fileInfo );
+                    files.Add( new FileInfo( path ) );
                 }
             }
 
